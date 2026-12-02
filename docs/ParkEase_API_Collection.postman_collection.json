@@ -1,0 +1,517 @@
+{
+	"info": {
+		"_postman_id": "parkease-api-collection-v1",
+		"name": "ParkEase – Smart Parking Reservation Platform APIs",
+		"description": "Complete Postman collection for testing ParkEase REST APIs, including Authentication, Discovery, Slot Reservation, Double-Booking Conflict Prevention, and Administrative Dashboards.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8088/api",
+			"type": "string"
+		},
+		{
+			"key": "customerToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "adminToken",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Register Customer",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Alex Smith\",\n  \"email\": \"alex.smith@example.com\",\n  \"phone\": \"+91 98765 00001\",\n  \"password\": \"Password@123\",\n  \"vehicleNumber\": \"KA-05-ZZ-9999\",\n  \"vehicleType\": \"CAR\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						}
+					}
+				},
+				{
+					"name": "Login Customer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set('customerToken', jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"Customer@123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					}
+				},
+				{
+					"name": "Login Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set('adminToken', jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@parkease.com\",\n  \"password\": \"Admin@123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Current User Profile (Me)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customerToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Parking Locations",
+			"item": [
+				{
+					"name": "Get All Locations (Filtered by City & Interval)",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/locations?city=Bengaluru&startTime=2026-12-01T10:00:00&endTime=2026-12-01T13:00:00",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"locations"
+							],
+							"query": [
+								{
+									"key": "city",
+									"value": "Bengaluru"
+								},
+								{
+									"key": "startTime",
+									"value": "2026-12-01T10:00:00"
+								},
+								{
+									"key": "endTime",
+									"value": "2026-12-01T13:00:00"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Location by ID",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/locations/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"locations",
+								"1"
+							]
+						}
+					}
+				},
+				{
+					"name": "Admin: Create Parking Location",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Whitefield IT Park Bay\",\n  \"address\": \"Plot 12, ITPL Main Road\",\n  \"city\": \"Bengaluru\",\n  \"description\": \"Corporate campus parking with 24/7 security and high-speed EV chargers.\",\n  \"contactNumber\": \"+91 98765 43219\",\n  \"facilities\": \"CCTV, EV Charging, 24/7 Security, Elevators\",\n  \"active\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/admin/locations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"admin",
+								"locations"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Parking Slots",
+			"item": [
+				{
+					"name": "Get Slots for Location with Dynamic Availability",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/locations/1/slots?startTime=2026-12-01T10:00:00&endTime=2026-12-01T13:00:00",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"locations",
+								"1",
+								"slots"
+							],
+							"query": [
+								{
+									"key": "startTime",
+									"value": "2026-12-01T10:00:00"
+								},
+								{
+									"key": "endTime",
+									"value": "2026-12-01T13:00:00"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Check Slot Availability for Interval",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/slots/1/availability?startTime=2026-12-01T10:00:00&endTime=2026-12-01T13:00:00",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"slots",
+								"1",
+								"availability"
+							],
+							"query": [
+								{
+									"key": "startTime",
+									"value": "2026-12-01T10:00:00"
+								},
+								{
+									"key": "endTime",
+									"value": "2026-12-01T13:00:00"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Admin: Add Slot to Location",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slotNumber\": \"C-01\",\n  \"vehicleType\": \"CAR\",\n  \"pricePerHour\": 45.00,\n  \"active\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/admin/locations/1/slots",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"admin",
+								"locations",
+								"1",
+								"slots"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Bookings & Conflict Prevention",
+			"item": [
+				{
+					"name": "Create Parking Reservation (Customer)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customerToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slotId\": 1,\n  \"vehicleNumber\": \"KA-01-AB-1234\",\n  \"vehicleType\": \"CAR\",\n  \"startTime\": \"2026-12-02T10:00:00\",\n  \"endTime\": \"2026-12-02T13:00:00\",\n  \"paymentMethod\": \"DEMO_CARD\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/bookings",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bookings"
+							]
+						}
+					}
+				},
+				{
+					"name": "Attempt Overlapping Reservation (Expected Conflict 409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customerToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"slotId\": 1,\n  \"vehicleNumber\": \"KA-01-AB-1234\",\n  \"vehicleType\": \"CAR\",\n  \"startTime\": \"2026-12-02T11:00:00\",\n  \"endTime\": \"2026-12-02T14:00:00\",\n  \"paymentMethod\": \"DEMO_CARD\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/bookings",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bookings"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get My Bookings (Customer)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customerToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/bookings/my",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bookings",
+								"my"
+							]
+						}
+					}
+				},
+				{
+					"name": "Cancel Booking (Customer)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customerToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/bookings/1/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"bookings",
+								"1",
+								"cancel"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Admin Management",
+			"item": [
+				{
+					"name": "Get Admin Dashboard Stats & Revenue",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/admin/dashboard/stats",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"admin",
+								"dashboard",
+								"stats"
+							]
+						}
+					}
+				},
+				{
+					"name": "Search All Platform Bookings",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/admin/bookings?status=CONFIRMED",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"admin",
+								"bookings"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "CONFIRMED"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Customer Directory",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/admin/customers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"admin",
+								"customers"
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
